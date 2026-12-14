@@ -1,0 +1,17 @@
+# Free external scheduler: wakes the sleeping Render service and runs one bounded cycle.
+name: shi-cycle
+on:
+  schedule:
+    - cron: "*/15 * * * *"     # GitHub may delay or skip scheduled runs; this is best-effort
+  workflow_dispatch:
+jobs:
+  cycle:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Wake service (cold start takes about a minute)
+        run: curl -sS --retry 6 --retry-delay 15 --retry-all-errors --max-time 90 "${{ secrets.SHI_BASE_URL }}/health/live"
+      - name: Run one bounded cycle
+        run: |
+          curl -sS --fail-with-body --max-time 120 -X POST \
+            -H "X-Admin-Key: ${{ secrets.SHI_ADMIN_API_KEY }}" \
+            "${{ secrets.SHI_BASE_URL }}/api/v1/admin/run-cycle"
